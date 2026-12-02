@@ -123,6 +123,13 @@ func (a *alphaSpaceValidator) Do(localizer *i18n.Localizer, target any) error {
 // numericValidator is a struct that contains the validation rules for a numeric column.
 type numericValidator struct{}
 
+// numericRegexp matches an optionally signed string of ASCII digits. It is used
+// instead of strconv.Atoi so that validation does not depend on the platform int
+// size: a value such as "99999999999999999999" is a valid numeric string even
+// though it overflows int64, and a value such as "3000000000" must validate
+// identically on 32-bit and 64-bit builds.
+var numericRegexp = regexp.MustCompile(`^[-+]?[0-9]+$`)
+
 // newNumericValidator returns a new numericValidator.
 func newNumericValidator() *numericValidator {
 	return &numericValidator{}
@@ -139,7 +146,7 @@ func (n *numericValidator) Do(localizer *i18n.Localizer, target any) error {
 		return nil
 	}
 
-	if _, err := strconv.Atoi(v); err != nil {
+	if !numericRegexp.MatchString(v) {
 		return NewError(localizer, ErrInvalidNumericID, fmt.Sprintf("value=%v", target))
 	}
 	return nil

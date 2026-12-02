@@ -251,6 +251,24 @@ func Test_numericValidator_Do(t *testing.T) {
 			arg:     "0.0",
 			wantErr: true,
 		},
+		{
+			// Regression: a string of digits that overflows int64 is still a
+			// valid numeric string. The previous strconv.Atoi-based check
+			// rejected it with "value out of range".
+			name:    "should return nil for a digit string that overflows int64",
+			n:       newNumericValidator(),
+			arg:     "99999999999999999999",
+			wantErr: false,
+		},
+		{
+			// Regression: the result must not depend on the platform int size.
+			// This value fits in a 64-bit int but overflows a 32-bit int, so an
+			// Atoi-based check validated it differently across architectures.
+			name:    "should return nil for a digit string that overflows 32-bit int",
+			n:       newNumericValidator(),
+			arg:     "3000000000",
+			wantErr: false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
